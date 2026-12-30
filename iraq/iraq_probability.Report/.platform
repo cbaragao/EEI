@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "iraq_probability"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "b762ba3a-2d68-4543-86ac-a0bed668769a"
+  }
+}

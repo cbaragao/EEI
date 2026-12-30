@@ -1,0 +1,906 @@
+table Metrics
+	lineageTag: 05fc658c-c46b-4cc9-a386-1fd673d3a3e8
+
+	measure 'Qualifying Event Count' = COUNTROWS(fact_events)
+		formatString: 0
+		displayFolder: Counts
+		lineageTag: 5d6ee6da-cfad-463a-b69a-7dfddb558797
+
+	measure 'Empirical Exposure Indicator (EEI)' =
+			
+			/*
+			 * Measure: Empirical Exposure Indicator (EEI)
+			 *
+			 * Description:
+			 * Calculates the proportion of calendar days containing at least
+			 * one qualifying event within the current filter context.
+			 *
+			 * Each date is evaluated independently and assigned a binary
+			 * indicator:
+			 *   1 = One or more qualifying events occurred.
+			 *   0 = No qualifying events occurred.
+			 *
+			 * The indicator represents the frequency of days with qualifying
+			 * events relative to the total number of calendar days.
+			 *
+			 * Returns:
+			 * A decimal value between 0 and 1 representing the proportion
+			 * of days with qualifying events in the selected period.
+			 */
+			/*
+			 * Create a virtual table containing one row per calendar date.
+			 *
+			 * SUMMARIZE groups the calendar table by date.
+			 * COALESCE replaces a BLANK qualifying event count with zero.
+			 * IF assigns a binary indicator based on whether the date
+			 * contains at least one qualifying event.
+			 *
+			 * The resulting "Count" column contains either 1 or 0.
+			 */
+			VAR __table =
+			    SUMMARIZE(
+			        'calendar',
+			        'calendar'[Date],
+			        "Count",
+			        IF(
+			            COALESCE([Qualifying Event Count], 0) > 0,
+			            1,
+			            0
+			        )
+			    )
+			
+			/*
+			 * Count the number of days containing qualifying events.
+			 *
+			 * SUMX iterates through the virtual table and sums the
+			 * binary indicators.
+			 *
+			 * Each day contributes at most one to the total,
+			 * regardless of the number of qualifying events.
+			 */
+			VAR __count =
+			    SUMX(__table, [Count])
+			
+			/*
+			 * Determine the total number of calendar days
+			 * within the current filter context.
+			 */
+			VAR __days =
+			    COUNTROWS('calendar')
+			
+			/*
+			 * Calculate the proportion of days with qualifying events.
+			 *
+			 * DIVIDE safely handles a zero denominator by returning 0.
+			 *
+			 * Formula:
+			 * Days With Qualifying Events / Total Calendar Days
+			 */
+			RETURN
+			    DIVIDE(__count, __days, 0)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: EEI
+		lineageTag: fc26e993-a583-4978-b911-645819f20ce1
+
+	measure 'EEI - Previous Period' = ```
+			
+			/*
+			 * Measure: EEI - Previous Period
+			 *
+			 * Description:
+			 * Calculates the proportion of days containing at least one
+			 * qualifying event during the period immediately preceding
+			 * the currently selected date range.
+			 *
+			 * The previous period has the same number of calendar rows
+			 * as the current filter context and ends one day before
+			 * the minimum selected date.
+			 *
+			 * Returns:
+			 * A decimal value between 0 and 1 representing the proportion
+			 * of days with qualifying events in the previous period.
+			 */
+			
+			/* Determine the number of calendar days in the current context. */
+			VAR __days = COUNTROWS('calendar')
+			
+			/* Identify the earliest date in the current context. */
+			VAR __min = MIN('calendar'[Date])
+			
+			/* Calculate the start date of the previous period. */
+			VAR d1 = __min - __days
+			
+			/* Calculate the end date, one day before the current period. */
+			VAR d2 = __min - 1
+			
+			/*
+			 * Count the days in the previous period containing qualifying events.
+			 *
+			 * ALL('calendar') removes existing calendar filters.
+			 * FILTER restricts evaluation to the previous period.
+			 * CALCULATE evaluates the qualifying event count for each date.
+			 *
+			 * Only dates with one or more qualifying events are counted.
+			 */
+			VAR AttackDays =
+			    COUNTROWS(
+			        FILTER(
+			            ALL('calendar'),
+			            'calendar'[Date] >= d1 &&
+			            'calendar'[Date] <= d2 &&
+			            CALCULATE([Qualifying Event Count]) > 0
+			        )
+			    )
+			
+			/*
+			 * Count the total calendar days in the previous period.
+			 *
+			 * Existing calendar filters are removed to allow evaluation
+			 * outside the currently selected date range.
+			 */
+			VAR TotalDays =
+			    COUNTROWS(
+			        FILTER(
+			            ALL('calendar'),
+			            'calendar'[Date] >= d1 &&
+			            'calendar'[Date] <= d2
+			        )
+			    )
+			
+			/*
+			 * Calculate the proportion of days with qualifying events.
+			 *
+			 * DIVIDE safely handles a zero denominator by returning BLANK().
+			 *
+			 * Formula:
+			 * AttackDays / TotalDays
+			 */
+			RETURN
+			    DIVIDE(AttackDays, TotalDays)
+			
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: EEI
+		lineageTag: 3d3c4915-6d67-4347-b9e4-f73ed0b752b8
+
+	measure 'EEI - Next Period' = ```
+			
+			/*
+			 * Measure: EEI - Next Period
+			 *
+			 * Description:
+			 * Calculates the proportion of days containing at least one
+			 * qualifying event during the period immediately following
+			 * the currently selected date range.
+			 *
+			 * The next period has the same number of calendar rows
+			 * as the current filter context and begins one day after
+			 * the maximum selected date.
+			 *
+			 * Returns:
+			 * A decimal value between 0 and 1 representing the proportion
+			 * of days with qualifying events in the next period.
+			 */
+			
+			/* Determine the number of calendar days in the current context. */
+			VAR __days = COUNTROWS('calendar')
+			
+			/* Identify the latest date in the current context. */
+			VAR __max = MAX('calendar'[Date])
+			
+			/* Calculate the start date of the next period. */
+			VAR d1 = __max + 1
+			
+			/* Calculate the end date, preserving the current period's day count. */
+			VAR d2 = d1 + __days - 1
+			
+			/*
+			 * Count the days in the next period containing qualifying events.
+			 *
+			 * ALL('calendar') removes existing calendar filters.
+			 * FILTER restricts evaluation to the next period.
+			 * CALCULATE evaluates the qualifying event count for each date.
+			 *
+			 * Only dates with one or more qualifying events are counted.
+			 */
+			VAR AttackDays =
+			    COUNTROWS(
+			        FILTER(
+			            ALL('calendar'),
+			            'calendar'[Date] >= d1 &&
+			            'calendar'[Date] <= d2 &&
+			            CALCULATE([Qualifying Event Count]) > 0
+			        )
+			    )
+			
+			/*
+			 * Count the total calendar days in the next period.
+			 *
+			 * Existing calendar filters are removed to allow evaluation
+			 * beyond the currently selected date range.
+			 */
+			VAR TotalDays =
+			    COUNTROWS(
+			        FILTER(
+			            ALL('calendar'),
+			            'calendar'[Date] >= d1 &&
+			            'calendar'[Date] <= d2
+			        )
+			    )
+			
+			/*
+			 * Calculate the proportion of days with qualifying events.
+			 *
+			 * DIVIDE safely handles a zero denominator by returning BLANK().
+			 *
+			 * Formula:
+			 * AttackDays / TotalDays
+			 */
+			RETURN
+			    DIVIDE(AttackDays, TotalDays)
+			
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: EEI
+		lineageTag: d5dafdbf-59d3-4ab8-a21f-664939c742d4
+
+	measure 'Longest Event-Day Streak' = ```
+			
+			/*
+			 * Measure: Longest Event-Day Streak
+			 *
+			 * Description:
+			 * Calculates the maximum number of consecutive calendar days
+			 * containing at least one qualifying event within the current
+			 * date filter context.
+			 *
+			 * Each date is evaluated independently and assigned a binary
+			 * indicator:
+			 *   1 = One or more qualifying events occurred.
+			 *   0 = No qualifying events occurred.
+			 *
+			 * The calculation identifies each qualifying event date,
+			 * locates the most recent preceding date without a qualifying
+			 * event, and calculates the duration of the resulting sequence.
+			 *
+			 * Returns:
+			 * An integer representing the longest consecutive sequence
+			 * of qualifying event days within the selected period.
+			 *
+			 * Returns 0 when no qualifying event days are identified.
+			 */
+			
+			/*
+			 * Create a virtual table containing distinct calendar dates
+			 * within the current filter context.
+			 *
+			 * ADDCOLUMNS evaluates the qualifying event count for each date.
+			 * CALCULATE applies the current date as a filter when evaluating
+			 * the qualifying event count.
+			 *
+			 * The "@HasAttack" column contains:
+			 *   1 = At least one qualifying event occurred.
+			 *   0 = No qualifying events occurred.
+			 */
+			VAR __base =
+			    ADDCOLUMNS(
+			        VALUES('calendar'[Date]),
+			        "@HasAttack",
+			            IF(
+			                CALCULATE([Qualifying Event Count]) > 0,
+			                1,
+			                0
+			            )
+			    )
+			
+			/*
+			 * Identify the earliest date within the selected period.
+			 *
+			 * This date establishes the initial boundary for calculating
+			 * consecutive qualifying event days when no preceding
+			 * non-event date exists within the selected period.
+			 */
+			VAR __firstSelectedDate =
+			    MINX(
+			        __base,
+			        'calendar'[Date]
+			    )
+			
+			/*
+			 * Create a virtual table containing only dates with
+			 * at least one qualifying event.
+			 *
+			 * These dates serve as potential endpoints for
+			 * consecutive qualifying event sequences.
+			 */
+			VAR __attackDates =
+			    FILTER(
+			        __base,
+			        [@HasAttack] = 1
+			    )
+			
+			/*
+			 * Calculate the longest consecutive qualifying event sequence.
+			 *
+			 * MAXX evaluates each qualifying event date and calculates
+			 * the number of days since the most recent non-event date.
+			 *
+			 * The largest calculated duration is returned.
+			 */
+			VAR __result =
+			    MAXX(
+			        __attackDates,
+			
+			        /* Identify the qualifying event date being evaluated. */
+			        VAR __currentDate = 'calendar'[Date]
+			
+			        /*
+			         * Identify the most recent preceding date without
+			         * a qualifying event.
+			         *
+			         * FILTER searches earlier dates in the virtual table
+			         * where the event indicator equals zero.
+			         *
+			         * MAXX returns the latest non-event date preceding
+			         * the current qualifying event date.
+			         */
+			        VAR __previousNonAttackDate =
+			            MAXX(
+			                FILTER(
+			                    __base,
+			                    'calendar'[Date] < __currentDate
+			                        && [@HasAttack] = 0
+			                ),
+			                'calendar'[Date]
+			            )
+			
+			        /*
+			         * Establish the starting boundary of the current
+			         * consecutive qualifying event sequence.
+			         *
+			         * If a preceding non-event date exists, use it.
+			         *
+			         * Otherwise, use the day immediately preceding
+			         * the earliest selected date.
+			         */
+			        VAR __streakBoundary =
+			            COALESCE(
+			                __previousNonAttackDate,
+			                __firstSelectedDate - 1
+			            )
+			
+			        /*
+			         * Calculate the duration of the current sequence.
+			         *
+			         * DATEDIFF measures the number of calendar days
+			         * between the streak boundary and the current date.
+			         */
+			        RETURN
+			            DATEDIFF(
+			                __streakBoundary,
+			                __currentDate,
+			                DAY
+			            )
+			    )
+			
+			/*
+			 * Return the longest qualifying event-day sequence.
+			 *
+			 * COALESCE replaces a BLANK result with zero when no
+			 * qualifying event dates exist in the selected period.
+			 */
+			RETURN
+			    COALESCE(__result, 0)
+			
+			
+			```
+		formatString: 0
+		displayFolder: Counts
+		lineageTag: ecd6b83c-c9ab-467c-810d-bb3a474dc8a2
+
+	measure 'Key Metrics Subtitle' =
+			
+			VAR __mindate = MIN('calendar'[Date])
+			VAR __maxdate = MAX('calendar'[Date])
+			
+			VAR __locality =
+			    SWITCH(
+			        TRUE(),
+			        HASONEVALUE('dim_locality'[locality]),
+			            SELECTEDVALUE('dim_locality'[locality]),
+			        ISFILTERED('dim_locality'[locality]),
+			            "Multiple localities",
+			        "All localities"
+			    )
+			
+			RETURN
+			    "EEI = % of days with ≥1 qualifying event in "
+			        & __locality
+			        & " between "
+			        & FORMAT(__mindate, "M/d/yyyy")
+			        & " and "
+			        & FORMAT(__maxdate, "M/d/yyyy")
+		displayFolder: Visuals
+		lineageTag: 4ca85536-66d4-42db-ab71-9807d9dd0366
+
+	measure 'Longest Event-Day Streak - Display' = COALESCE([Longest Event-Day Streak],0) & " days"
+		displayFolder: Visuals
+		lineageTag: f6555ea3-ddd4-408a-9709-d561784ab892
+
+	measure 'Evidentiary Comparison' =
+			
+			/*
+			 * Measure: Evidentiary Comparison
+			 *
+			 * Description:
+			 * Classifies the Empirical Exposure Indicator (EEI) into
+			 * descriptive evidentiary categories based on predefined
+			 * probability thresholds.
+			 *
+			 * The EEI represents the proportion of calendar days containing
+			 * at least one qualifying event within the current filter context.
+			 *
+			 * Classification Thresholds:
+			 *   EEI >= 0.90       = Clear and convincing evidence
+			 *   0.50 < EEI < 0.90 = More likely than not
+			 *   EEI = 0.50        = At least as likely as not
+			 *   EEI < 0.50        = Less likely than not
+			 *
+			 * These thresholds provide an interpretive framework for
+			 * comparing empirical exposure frequencies. They do not
+			 * independently establish a legal standard of proof.
+			 *
+			 * Returns:
+			 * A text value representing the evidentiary classification
+			 * associated with the calculated EEI.
+			 */
+			
+			/*
+			 * Evaluate the EEI against predefined classification thresholds.
+			 *
+			 * SWITCH(TRUE()) evaluates each logical condition sequentially
+			 * and returns the result associated with the first TRUE condition.
+			 *
+			 * Conditions are ordered from the highest evidentiary threshold
+			 * to the lowest.
+			 */
+			    SWITCH(
+			        TRUE(),
+			
+			        /* EEI of 90% or greater. */
+			        [Empirical Exposure Indicator (EEI)] >= .90,
+			            "Clear and convincing evidence",
+			
+			        /* EEI greater than 50% but below 90%. */
+			        [Empirical Exposure Indicator (EEI)] > .50,
+			            "More likely than not",
+			
+			        /* EEI equal to exactly 50%. */
+			        [Empirical Exposure Indicator (EEI)] = .50,
+			            "At least as likely as not",
+			
+			        /* EEI below 50%. */
+			        [Empirical Exposure Indicator (EEI)] < .50,
+			            "Less likely than not",
+			
+			        /*
+			         * Default classification.
+			         *
+			         * Returns the lowest evidentiary category if none
+			         * of the preceding conditions are satisfied.
+			         */
+			        "Less likely than not"
+			    )
+		displayFolder: Visuals
+		lineageTag: 9539bfe1-a4c7-4b1d-923e-90e7e660e933
+
+	measure Event-Days = COUNTROWS('calendar')
+		formatString: 0
+		displayFolder: Counts
+		lineageTag: 233f014c-185f-4138-969f-ea25ce869a69
+
+	measure 'Region Count' = SUMX(DISTINCT(dim_locality[region]),1)
+		formatString: 0
+		displayFolder: Counts
+		lineageTag: e2e9b505-2c4a-4a36-aab1-9784777a841a
+
+	measure 'Locality Count' = SUMX(DISTINCT(dim_locality[locality]),1)
+		formatString: 0
+		displayFolder: Counts
+		lineageTag: 74be5a46-1c8e-4b17-af40-c66998846e6e
+
+	measure 'Source Count' = SUMX(DISTINCT(fact_events[source]),1)
+		formatString: 0
+		displayFolder: Counts
+		lineageTag: eb364689-41d7-4724-beb9-3ca27458efc2
+
+	measure 'Category Count' = SUMX(DISTINCT(dim_category[category]),1)
+		formatString: 0
+		displayFolder: Counts
+		lineageTag: b79e4081-2adc-4783-8bd1-edf1e51f1885
+
+	measure Transparent = "#FFFFFF00"
+		displayFolder: Visuals
+		lineageTag: c7e3d7de-801a-4eae-8141-7d89f4ea6ef6
+
+	measure 'Rolling 3 Month Event Count' =
+			
+			/*
+			 * Measure: Rolling 3 Month Event Count
+			 *
+			 * Description:
+			 * Calculates the average monthly number of qualifying events
+			 * across the three months immediately preceding the current
+			 * month within the evaluation context.
+			 *
+			 * The calculation uses the calendar table's Month Offset
+			 * column to identify the three preceding months.
+			 *
+			 * Each month is evaluated independently to determine its
+			 * qualifying event count. The resulting monthly counts
+			 * are averaged to produce a rolling three-month value.
+			 *
+			 * The current month is excluded from the calculation.
+			 *
+			 * Returns:
+			 * A decimal value representing the average monthly number
+			 * of qualifying events across the preceding three months.
+			 *
+			 * Returns BLANK() when no qualifying monthly values
+			 * are available for averaging.
+			 */
+			
+			/*
+			 * Identify the upper boundary of the rolling period.
+			 *
+			 * MAX retrieves the Month Offset in the current filter context.
+			 * Subtracting 1 excludes the current month from the calculation.
+			 */
+			VAR __MaxOffset =
+			    MAX('calendar'[Month Offset]) - 1
+			
+			/*
+			 * Identify the lower boundary of the rolling period.
+			 *
+			 * Subtracting 3 establishes the earliest month included
+			 * in the three-month evaluation window.
+			 */
+			VAR __MinOffset =
+			    MAX('calendar'[Month Offset]) - 3
+			
+			/*
+			 * Create a virtual table containing the three preceding months.
+			 *
+			 * ALL('calendar') removes existing calendar filters,
+			 * allowing the calculation to evaluate prior months.
+			 *
+			 * FILTER restricts the calendar table to Month Offset
+			 * values between the calculated minimum and maximum.
+			 *
+			 * SUMMARIZE groups the filtered records by Month Offset
+			 * and calculates the qualifying event count for each month.
+			 *
+			 * The resulting "__Value" column contains the qualifying
+			 * event count associated with each monthly period.
+			 */
+			VAR __Table =
+			    SUMMARIZE(
+			        FILTER(
+			            ALL('calendar'),
+			            [Month Offset] >= __MinOffset &&
+			            [Month Offset] <= __MaxOffset
+			        ),
+			        [Month Offset],
+			        "__Value", [Qualifying Event Count]
+			    )
+			
+			/*
+			 * Calculate the average monthly qualifying event count.
+			 *
+			 * AVERAGEX iterates through the summarized monthly values
+			 * and calculates their arithmetic mean.
+			 *
+			 * BLANK monthly values are excluded from the average.
+			 */
+			VAR __Result =
+			    AVERAGEX(
+			        __Table,
+			        [__Value]
+			    )
+			
+			/*
+			 * Return the rolling three-month average.
+			 *
+			 * The result represents the average monthly qualifying
+			 * event count across the three preceding months.
+			 */
+			RETURN
+			    __Result
+		displayFolder: Counts
+		lineageTag: cf80fed6-61f0-4bee-9cee-964af8c03bce
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'MAX 3 Month Rolling Event Count' =
+			
+			IF (   [Rolling 3 Month Event Count] = MAXX(ALL('calendar'),[Rolling 3 Month Event Count]), [Rolling 3 Month Event Count] ,BLANK())
+		displayFolder: Counts
+		lineageTag: 19d4b8bc-558b-4bc6-ad4f-124409fa107a
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Stage 2 Call Out' =
+			
+			/*
+			 * Measure: Stage 2 Call Out
+			 *
+			 * Description:
+			 * Generates a dynamic narrative summary describing periods
+			 * of elevated qualifying event activity based on the
+			 * Rolling 3 Month Event Count measure.
+			 *
+			 * The calculation identifies:
+			 *   1. The month associated with peak rolling event activity.
+			 *   2. The maximum three-month rolling event count.
+			 *   3. The 75th-percentile threshold of rolling event counts.
+			 *   4. The earliest month meeting or exceeding the threshold.
+			 *   5. The latest month meeting or exceeding the threshold.
+			 *
+			 * These values are incorporated into a formatted narrative
+			 * describing the timing and magnitude of elevated activity.
+			 *
+			 * Returns:
+			 * A text value summarizing peak qualifying event activity
+			 * and the date range spanning months at or above the
+			 * 75th-percentile threshold.
+			 */
+			
+			/*
+			 * Identify the month associated with the highest rolling
+			 * three-month event count.
+			 *
+			 * ALL removes existing filters from Year and MonthName.
+			 *
+			 * TOPN selects the highest-ranking month based on the
+			 * Rolling 3 Month Event Count measure.
+			 *
+			 * Year is used as a secondary sort criterion in ascending order.
+			 */
+			VAR __Peak =
+			    TOPN(
+			        1,
+			        ALL(
+			            'calendar'[Year],
+			            'calendar'[MonthName]
+			        ),
+			        [Rolling 3 Month Event Count], DESC,
+			        'calendar'[Year], ASC
+			    )
+			
+			/*
+			 * Format the peak month and year for narrative reporting.
+			 *
+			 * MAXX evaluates the selected peak record and combines
+			 * the month name and year into a readable text value.
+			 *
+			 * Example: "March 2024"
+			 */
+			VAR __Month_Year =
+			    MAXX(
+			        __Peak,
+			        CONCATENATE(
+			            CONCATENATE('calendar'[MonthName], " "),
+			            'calendar'[Year]
+			        )
+			    )
+			
+			/*
+			 * Calculate the maximum rolling three-month event count.
+			 *
+			 * MAXX evaluates the rolling event count across combinations
+			 * of calendar year and month number.
+			 *
+			 * ROUND converts the maximum value to the nearest integer
+			 * for presentation in the narrative.
+			 */
+			VAR __Max_Rolling =
+			    ROUND(
+			        MAXX(
+			            ALL(
+			                'calendar'[Year],
+			                'calendar'[MonthNo]
+			            ),
+			            [Rolling 3 Month Event Count]
+			        ),
+			        0
+			    )
+			
+			/*
+			 * Calculate the 75th-percentile threshold of rolling event counts.
+			 *
+			 * PERCENTILEX.INC evaluates the distribution of rolling
+			 * three-month event counts across year-month combinations.
+			 *
+			 * The 0.75 parameter identifies the 75th percentile
+			 * using the inclusive percentile calculation.
+			 *
+			 * ROUND converts the threshold to the nearest integer
+			 * for reporting and subsequent comparisons.
+			 */
+			VAR __75_Percentile =
+			    ROUND(
+			        PERCENTILEX.INC(
+			            ALL(
+			                'calendar'[Year],
+			                'calendar'[MonthNo]
+			            ),
+			            [Rolling 3 Month Event Count],
+			            0.75
+			        ),
+			        0
+			    )
+			
+			/*
+			 * Create a virtual table containing monthly rolling event counts.
+			 *
+			 * ALL('calendar') removes existing calendar filters.
+			 *
+			 * SUMMARIZE groups calendar records by year, month number,
+			 * and month name.
+			 *
+			 * ADDCOLUMNS evaluates the rolling three-month event count
+			 * for each monthly period.
+			 *
+			 * The resulting "__Value" column contains the rolling
+			 * event count associated with each month.
+			 */
+			VAR __MonthlyTable =
+			    ADDCOLUMNS(
+			        SUMMARIZE(
+			            ALL('calendar'),
+			            'calendar'[Year],
+			            'calendar'[MonthNo],
+			            'calendar'[MonthName]
+			        ),
+			        "__Value", [Rolling 3 Month Event Count]
+			    )
+			
+			/*
+			 * Identify the earliest month meeting or exceeding
+			 * the calculated 75th-percentile threshold.
+			 *
+			 * FILTER retains months with rolling event counts
+			 * greater than or equal to the threshold.
+			 *
+			 * TOPN selects the earliest qualifying month using
+			 * ascending year and month number.
+			 */
+			VAR __FirstMonth =
+			    TOPN(
+			        1,
+			        FILTER(
+			            __MonthlyTable,
+			            [__Value] >= __75_Percentile
+			        ),
+			        'calendar'[Year], ASC,
+			        'calendar'[MonthNo], ASC
+			    )
+			
+			/*
+			 * Format the earliest qualifying month for narrative reporting.
+			 *
+			 * CONCATENATEX combines the month name and year
+			 * into a readable text value.
+			 *
+			 * Example: "January 2023"
+			 */
+			VAR __FirstMonthFormatted =
+			    CONCATENATEX(
+			        __FirstMonth,
+			        'calendar'[MonthName] & " " & 'calendar'[Year]
+			    )
+			
+			/*
+			 * Identify the latest month meeting or exceeding
+			 * the calculated 75th-percentile threshold.
+			 *
+			 * FILTER retains months with rolling event counts
+			 * greater than or equal to the threshold.
+			 *
+			 * TOPN selects the latest qualifying month using
+			 * descending year and month number.
+			 */
+			VAR __LastMonth =
+			    TOPN(
+			        1,
+			        FILTER(
+			            __MonthlyTable,
+			            [__Value] >= __75_Percentile
+			        ),
+			        'calendar'[Year], DESC,
+			        'calendar'[MonthNo], DESC
+			    )
+			
+			/*
+			 * Format the latest qualifying month for narrative reporting.
+			 *
+			 * CONCATENATEX combines the month name and year
+			 * into a readable text value.
+			 *
+			 * Example: "September 2024"
+			 */
+			VAR __LastMonthFormatted =
+			    CONCATENATEX(
+			        __LastMonth,
+			        'calendar'[MonthName] & " " & 'calendar'[Year]
+			    )
+			
+			/*
+			 * Construct the narrative summary.
+			 *
+			 * The text incorporates:
+			 *   - The month and year associated with peak activity.
+			 *   - The maximum rolling three-month event count.
+			 *   - The rounded 75th-percentile threshold.
+			 *   - The earliest and latest months meeting the threshold.
+			 *
+			 * FORMAT applies thousands separators and removes decimal
+			 * places from the reported numerical values.
+			 */
+			VAR __Text =
+			    "Qualifying event activity peaked during "
+			        & __Month_Year
+			        & ", when the 3-month rolling event count reached "
+			        & FORMAT(__Max_Rolling, "#,##0")
+			        & ". Rolling event counts remained above the 75th-percentile threshold of "
+			        & FORMAT(__75_Percentile, "#,##0")
+			        & " from "
+			        & __FirstMonthFormatted
+			        & " through "
+			        & __LastMonthFormatted
+			        & ", indicating a sustained period of comparatively elevated recorded activity."
+			
+			/*
+			 * Return the dynamically generated narrative summary.
+			 */
+			RETURN
+			    __Text
+		displayFolder: Visuals
+		lineageTag: 8e9827a1-c22d-4533-ac16-016c6eea77a1
+
+	measure 'About Page HTML' = ```
+			
+			    "<style> .eei-about{--navy:#092b54;--blue:#075a9d;--orange:#f05a13;--border:#ccd6dc;--pale:#f4f8fa;--text:#172638} .eei-about *{box-sizing:border-box}.eei-about{margin:0;background:#fff;color:var(--text);font-family:'Segoe UI',Arial,sans-serif;font-size:15px;line-height:1.45}.eei-about .page{max-width:1550px;margin:auto;padding:18px 20px 26px}.masthead{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;border-bottom:4px solid var(--orange);padding-bottom:9px;margin-bottom:18px}.masthead strong{font-size:clamp(21px,2.1vw,31px);line-height:1.15;color:#071e3e}.masthead span{font-size:clamp(17px,1.7vw,25px);color:#69717c}.panel{border:1px solid var(--border);border-radius:11px;padding:17px;background:linear-gradient(120deg,#fff 65%,#f6f9f" &
+			    "b);min-width:0}.intro{display:grid;grid-template-columns:84px minmax(0,1fr) 175px;align-items:center;gap:20px;margin-bottom:18px;min-height:170px}.info-icon{background:var(--blue);color:white;font:bold italic 65px Georgia,serif;border-radius:9px;width:75px;height:75px;display:grid;place-items:center}.intro h1{font-size:29px;margin:0 0 5px;color:#071e3e}.intro p{margin:5px 0}.map{border-left:1px solid var(--border);display:grid;place-items:center;min-height:128px;color:#60839c}.map svg{max-width:130px;width:100%;height:140px}.row{display:grid;gap:18px;margin-bottom:18px}.row-top{grid-template-columns:1.5fr 1fr}.row-mid{grid-template-columns:1fr 1fr}.section-title{font-size:23px;line-height:1.2;font-weight:750;color:#071e3e;border-bottom:1px " &
+			    "solid #e0e6eb;padding:0 0 10px 14px;margin:0 0 16px;position:relative}.section-title:before{content:"""";position:absolute;left:0;top:1px;width:7px;height:29px;background:var(--orange)}.metric-.eei-about{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:16px}.formula{background:#eaf1f5;border-radius:6px;padding:18px 12px;display:flex;align-items:center;justify-content:center;gap:10px;color:#111;font-size:19px;white-space:nowrap}.formula em{font:bold italic 26px Georgia,serif}.fraction{display:inline-flex;flex-direction:column;align-items:center;text-align:center;font-weight:650;font-size:17px;line-height:1.4}.fraction span:first-child{border-bottom:1.5px solid #111;padding:0 5px 3px}.fraction span:last-child{padding-top:3px}.m" &
+			    "etric-explain{border-left:1px solid var(--border);padding-left:17px;font-size:17px}.source{display:grid;grid-template-columns:115px 1fr;align-items:center;gap:18px;margin:14px 10px}.badge{background:var(--blue);color:#fff;text-align:center;border-radius:6px;font-weight:700;padding:9px}.source p{margin:0;font-size:16px}.view{display:grid;grid-template-columns:115px 1fr;align-items:center;gap:16px;padding:8px 10px 16px}.view+.view{border-top:1px solid #e1e7eb;padding-top:16px}.view svg{width:80px;height:68px;margin:auto}.view h3{color:#092b54;font-size:19px;margin:0 0 2px}.view p{margin:0;font-size:16px}table{border-collapse:collapse;width:100%;font-size:16px}th{text-align:left;background:var(--blue);color:white;padding:8px 14px}td{padding:9p" &
+			    "x 14px;border:1px solid #dce2e7}tbody tr:nth-child(odd){background:#edf0f2}tbody tr:nth-child(even){background:#fafafa}td:last-child{font-weight:650;color:#111}.considerations{display:grid;grid-template-columns:145px 1fr;align-items:center;gap:20px}.considerations svg{width:100px;height:95px;justify-self:center}.considerations ul{margin:0;padding-left:23px}.considerations li{padding:5px 0;font-size:16px}.considerations li::marker{color:var(--blue)}@media(max-width:950px){.intro{grid-template-columns:65px 1fr}.map{display:none}.row-top,.row-mid{grid-template-columns:1fr}.intro h1{font-size:24px}}@media(max-width:560px){.eei-about .page{padding:12px}.panel{padding:13px}.intro{grid-template-columns:1fr}.info-icon{width:52px;height:52px;font-si" &
+			    "ze:43px}.metric-.eei-about{grid-template-columns:1fr}.metric-explain{border-left:0;padding-left:0}.formula{white-space:normal;font-size:16px}.fraction{font-size:14px}.section-title{font-size:20px}.source{grid-template-columns:90px 1fr;gap:10px;margin:10px 0}.view{grid-template-columns:70px 1fr;gap:8px}.view svg{width:55px}.considerations{grid-template-columns:1fr}.considerations svg{display:none}table{font-size:13px}th,td{padding:8px 6px}} </style><div class=""eei-about""><main class=""page""> <header class=""masthead""><strong>IRAQ | EMPIRICAL EXPOSURE TOOL</strong><span>ABOUT THIS TOOL</span></header> <section class=""panel intro""><div class=""info-icon"" aria-hidden=""true"">i</div><div><h1>About This Tool</h1><p>A companion to the paper <em>“Place" &
+			    "s, Types, and Circumstances: Moral Injury, Political Violence Data, and VA Claims Adjudication.”</em></p><p>The tool uses political violence data to examine recorded events in Iraq and calculates the Empirical Exposure Index (EEI) to support stressor corroboration and reduce administrative burden in VA mental health claims.</p></div><div class=""map"" aria-label=""Stylized outline representing Iraq""><svg viewBox=""0 0 110 145"" role=""img"" aria-label=""Iraq silhouette""><path d=""M46 5 66 12 78 5 90 21 84 38 95 52 88 72 102 88 92 101 100 117 85 135 68 127 51 133 37 115 16 108 22 88 9 75 27 59 20 42 34 28Z"" fill=""#d5e3eb"" stroke=""#b4c9d6"" stroke-width=""1.4""/><text x=""56"" y=""77"" text-anchor=""middle"" font-size=""13"" font-weight=""bold"" fill=""#456982"" let" &
+			    "ter-spacing=""2"">IRAQ</text></svg></div></section> <div class=""row row-top""><section class=""panel""><h2 class=""section-title"">Key Metric: Empirical Exposure Index (EEI)</h2><div class=""metric-body""><div class=""formula""><em>EEI =</em><span class=""fraction""><span>Days with ≥ 1 qualifying event</span><span>Total calendar days</span></span></div><p class=""metric-explain"">The proportion of calendar days in the selected period with at least one recorded qualifying event.</p></div></section><section class=""panel""><h2 class=""section-title"">Data Sources</h2><div class=""source""><span class=""badge"">SIGACT</span><p>Significant Activity records documenting reported incidents.</p></div><div class=""source""><span class=""badge"">GDELT</span><p>Global Database " &
+			    "of Events, Language, and Tone, providing structured event information.</p></div></section></div> <div class=""row row-mid""><section class=""panel""><h2 class=""section-title"">Analytical Views</h2><div class=""view""><svg viewBox=""0 0 90 70"" aria-hidden=""true""><rect x=""8"" y=""41"" width=""14"" height=""23"" fill=""#075a9d""/><rect x=""29"" y=""29"" width=""14"" height=""35"" fill=""#075a9d""/><rect x=""50"" y=""16"" width=""14"" height=""48"" fill=""#075a9d""/><rect x=""71"" y=""5"" width=""14"" height=""59"" fill=""#075a9d""/></svg><div><h3>Stage 1 – Descriptive Analysis</h3><p>Overview of recorded events by time, place, type, and source.</p></div></div><div class=""view""><svg viewBox=""0 0 90 70"" aria-hidden=""true""><polyline points=""8,59 30,28 53,45 79,9"" fill=""none"" stroke=""#075a9d"" " &
+			    "stroke-width=""4""/><g fill=""#f05a13"" stroke=""#075a9d""><circle cx=""8"" cy=""59"" r=""5""/><circle cx=""30"" cy=""28"" r=""5""/><circle cx=""53"" cy=""45"" r=""5""/><circle cx=""79"" cy=""9"" r=""5""/></g></svg><div><h3>Stage 2 – Analytic</h3><p>Trends in event activity, including 3-month rolling counts and periods of elevated activity.</p></div></div></section><section class=""panel""><h2 class=""section-title"">Evidentiary Comparison (EEI)</h2><table><thead><tr><th scope=""col"">EEI</th><th scope=""col"">Classification</th></tr></thead><tbody><tr><td>≥ 90%</td><td>Clear and convincing evidence</td></tr><tr><td>&gt; 50% to &lt; 90%</td><td>More likely than not</td></tr><tr><td>= 50%</td><td>At least as likely as not</td></tr><tr><td>&lt; 50%</td><td>Less likely than not</t" &
+			    "d></tr></tbody></table></section></div> <section class=""panel""><h2 class=""section-title"">Important Considerations</h2><div class=""considerations""><svg viewBox=""0 0 110 100"" aria-hidden=""true""><g fill=""none"" stroke=""#075a9d"" stroke-width=""4"" stroke-linecap=""round"" stroke-linejoin=""round""><path d=""M55 12V86M27 89H83M35 20H75M16 29H94M28 29 12 65 44 65Z M82 29 66 65 98 65Z""/><path d=""M12 65Q28 83 44 65M66 65Q82 83 98 65""/></g></svg><ul><li>The tool analyzes recorded events, not directly observed individual exposure.</li><li>Results depend on the completeness, accuracy, and reporting practices of the underlying data sources.</li><li>The EEI measures the frequency of recorded event-days and does not, by itself, establish a legal standard of proo" &
+			    "f.</li></ul></div></section> </main></div>"
+			
+			```
+		displayFolder: Visuals
+		lineageTag: ed08a298-61a4-4bbf-9cfe-34cfd1363f44
+
+	column Value
+		isHidden
+		formatString: 0
+		displayFolder: Misc
+		lineageTag: ee761dea-ed11-41a3-b676-11cb20bdcc8b
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Value]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Metrics = calculated
+		mode: import
+		source = {0}
+
+	annotation PBI_Id = 779ed99c30074b37aeacdd7d8d5cf8a1
+

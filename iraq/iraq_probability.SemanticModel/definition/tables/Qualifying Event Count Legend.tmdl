@@ -1,0 +1,38 @@
+table 'Qualifying Event Count Legend'
+	lineageTag: 48a80c1b-c2ef-4917-9191-2d463061176e
+
+	column Level
+		lineageTag: 0b8f9650-fe46-4bac-ba28-2fd5bdf0952a
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Level]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Sort
+		formatString: 0
+		lineageTag: 3f3fd3b4-7899-4c86-96d3-425219cbba2e
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Sort]
+
+		annotation SummarizationSetBy = User
+
+	partition 'Qualifying Event Count Legend' = calculated
+		mode: import
+		source =
+				
+				DATATABLE(
+				    "Level", STRING,
+				    "Sort", INTEGER,
+				    {
+				        { "Low", 1 },
+				        { " ", 2 },
+				        { "   ", 3 },
+				        { "    ", 4 },
+				        { "High", 5 }
+				    }
+				)
+
+	annotation PBI_Id = 11a10dbe0cab4ce98eb8bd02b79512c6
+

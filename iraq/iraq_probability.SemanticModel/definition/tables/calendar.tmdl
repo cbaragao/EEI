@@ -1,0 +1,93 @@
+table calendar
+	lineageTag: d36a9745-8df5-404a-9425-244efd2f519e
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: Short Date
+		lineageTag: 5a369c84-00b6-4cee-a9f2-3ef3a76ae3c9
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 952196e7-0db9-4784-9c91-756f2c8b401e
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthNo
+		dataType: int64
+		formatString: 0
+		lineageTag: df8d08b1-2be0-48a0-9fd9-6c98d8a3f787
+		summarizeBy: none
+		sourceColumn: MonthNo
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthName
+		dataType: string
+		lineageTag: efebba7e-26ae-4fd1-a475-05f19bdf38da
+		summarizeBy: none
+		sourceColumn: MonthName
+		sortByColumn: MonthNo
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month Offset' = ```
+			
+			VAR __Today = TODAY()
+			VAR __Current = YEAR(__Today)*100 + MONTH(__Today)
+			VAR __Table = 
+			    SUMMARIZE(
+			        ADDCOLUMNS(
+			            'calendar',
+			            "__Value", YEAR([Date]) * 100 + MONTH([Date])),[__Value])
+			VAR __Row = YEAR([Date]) * 100 + MONTH([Date])
+			VAR __Result = 
+			IF(
+			    __Row < __Current,              
+			    COUNTROWS(                  
+			        FILTER(                      
+			            __Table,                      
+			            [__Value] >= __Row && [__Value] < __Current                  
+			        )              
+			    ) * -1,              
+			    COUNTROWS(                  
+			        FILTER(                      
+			            __Table,                      
+			            [__Value] <= __Row && [__Value] > __Current                  
+			        )              
+			    ) + 0          
+			)  
+			RETURN      
+			    __Result
+			```
+		formatString: 0
+		lineageTag: 897b2eff-ad03-4a21-949a-cb58692c202f
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	partition calendar = m
+		mode: import
+		source =
+				let
+				  Source = Csv.Document(File.Contents("D:\Cloud\OneDrive\Projects\Capstone\data\model\calendar.csv"), [Delimiter = ",", Columns = 11, QuoteStyle = QuoteStyle.None]),
+				  #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"Date", type date}, {"Year", Int64.Type}, {"MonthNo", Int64.Type}, {"MonthName", type text}, {"MonthAbbr", type text}, {"Quarter", type text}, {"QuarterNo", Int64.Type}, {"WeekNo", Int64.Type}, {"DayOfWeekNo", Int64.Type}, {"DayOfWeek", type text}, {"IsWeekend", type text}}),
+				  #"Columns removed by Measure Killer" = Table.SelectColumns(#"Changed column type", {"MonthNo", "MonthName", "Year", "Date"})
+				in
+				  #"Columns removed by Measure Killer"
+
+	annotation PBI_ResultType = Table
+

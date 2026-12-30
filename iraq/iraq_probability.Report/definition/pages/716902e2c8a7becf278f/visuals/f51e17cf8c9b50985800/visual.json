@@ -1,0 +1,253 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "f51e17cf8c9b50985800",
+  "position": {
+    "x": 1190.3940886699506,
+    "y": 698.27586206896547,
+    "z": 11000,
+    "height": 378,
+    "width": 672,
+    "tabOrder": 12000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_events"
+                    }
+                  },
+                  "Property": "date_of_incident"
+                }
+              },
+              "queryRef": "fact_events.date_of_incident",
+              "nativeQueryRef": "Date",
+              "displayName": "Date"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_events"
+                    }
+                  },
+                  "Property": "source"
+                }
+              },
+              "queryRef": "fact_events.source",
+              "nativeQueryRef": "Source",
+              "displayName": "Source"
+            },
+            {
+              "field": {
+                "HierarchyLevel": {
+                  "Expression": {
+                    "Hierarchy": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "dim_locality"
+                        }
+                      },
+                      "Hierarchy": "region Hierarchy"
+                    }
+                  },
+                  "Level": "Region"
+                }
+              },
+              "queryRef": "dim_locality.region Hierarchy.Region",
+              "nativeQueryRef": "region Hierarchy Region"
+            },
+            {
+              "field": {
+                "HierarchyLevel": {
+                  "Expression": {
+                    "Hierarchy": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "dim_locality"
+                        }
+                      },
+                      "Hierarchy": "region Hierarchy"
+                    }
+                  },
+                  "Level": "Locality"
+                }
+              },
+              "queryRef": "dim_locality.region Hierarchy.Locality",
+              "nativeQueryRef": "region Hierarchy Locality"
+            },
+            {
+              "field": {
+                "HierarchyLevel": {
+                  "Expression": {
+                    "Hierarchy": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "dim_category"
+                        }
+                      },
+                      "Hierarchy": "type Hierarchy"
+                    }
+                  },
+                  "Level": "Type"
+                }
+              },
+              "queryRef": "dim_category.type Hierarchy.Type",
+              "nativeQueryRef": "type Hierarchy Type"
+            },
+            {
+              "field": {
+                "HierarchyLevel": {
+                  "Expression": {
+                    "Hierarchy": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "dim_category"
+                        }
+                      },
+                      "Hierarchy": "type Hierarchy"
+                    }
+                  },
+                  "Level": "Category"
+                }
+              },
+              "queryRef": "dim_category.type Hierarchy.Category",
+              "nativeQueryRef": "type Hierarchy Category"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "isDefaultSort": true
+      }
+    },
+    "objects": {
+      "columnHeaders": [
+        {
+          "properties": {}
+        }
+      ],
+      "columnWidth": [
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "168.27781670375947D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "dim_locality.region Hierarchy.Locality"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "89.62026042748052D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_events.date_of_incident"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "96.54172241496983D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "dim_category.type Hierarchy.Category"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "153.52282104995874D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "dim_category.type Hierarchy.Type"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "70.2127659574468D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "dim_locality.region Hierarchy.Region"
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "border": [
+        {
+          "properties": {
+            "radius": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "divider": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Details'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

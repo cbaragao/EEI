@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "iraq_probability"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "2b3a733f-7f3c-4479-8663-867cb130c1a9"
+  }
+}

@@ -1,0 +1,12 @@
+relationship AutoDetected_e66adc9d-eb36-47da-9f6f-cbc159778310
+	fromColumn: fact_events.category_id
+	toColumn: dim_category.category_id
+
+relationship AutoDetected_9ae2124c-c09b-442d-a100-ddede7f943b4
+	fromColumn: fact_events.locality_id
+	toColumn: dim_locality.locality_id
+
+relationship 3fd3abbc-f7f1-ec03-a4e3-8f371a003645
+	fromColumn: fact_events.date_of_incident
+	toColumn: calendar.Date
+

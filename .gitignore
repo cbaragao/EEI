@@ -1,0 +1,25 @@
+# R
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+
+# R temporary files
+.Rcheck/
+.Renviron
+
+# Power BI local files
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+# Temporary files
+*.tmp
+*.log
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Large source datasets
+data/IQ_SIGACTS.csv
+data/GDELT.MASTEREDUCEDV2.TXT

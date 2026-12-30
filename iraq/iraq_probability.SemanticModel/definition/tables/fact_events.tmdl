@@ -1,0 +1,74 @@
+table fact_events
+	lineageTag: fa4509c3-d126-4ae1-b6f9-f39776fca708
+
+	column date_of_incident
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 6ef00dd5-28b0-465e-ac59-0683dc3d4daf
+		summarizeBy: none
+		sourceColumn: date_of_incident
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column category_id
+		dataType: int64
+		formatString: 0
+		lineageTag: fd991fd9-6894-45d6-9f72-a1f898d13528
+		summarizeBy: none
+		sourceColumn: category_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column locality_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 04c9bd04-a608-49e0-b53a-de51fbe66cc1
+		summarizeBy: none
+		sourceColumn: locality_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column Latitude
+		dataType: double
+		formatString: 0.0000
+		lineageTag: 1a6862dd-a8bd-423b-b71a-fba3e092bce0
+		dataCategory: Latitude
+		summarizeBy: none
+		sourceColumn: Latitude
+
+		annotation SummarizationSetBy = User
+
+	column Longitude
+		dataType: double
+		formatString: 0.0000
+		lineageTag: 1824d910-c6e8-460b-ac3d-c33318d30bcd
+		dataCategory: Longitude
+		summarizeBy: none
+		sourceColumn: Longitude
+
+		annotation SummarizationSetBy = User
+
+	column source
+		dataType: string
+		lineageTag: 0a0985b3-17bc-43dc-8c27-dafe3be0e83b
+		summarizeBy: none
+		sourceColumn: source
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_events = m
+		mode: import
+		source =
+				let
+				  Source = Csv.Document(File.Contents("D:\Cloud\OneDrive\Projects\Capstone\data\model\fact_events.csv"), [Delimiter = ",", Columns = 7, QuoteStyle = QuoteStyle.None]),
+				  #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"date_of_incident", type date}, {"category_id", Int64.Type}, {"locality_id", Int64.Type}, {"latitude", type number}, {"longitude", type number}}),
+				    #"Renamed Columns" = Table.RenameColumns(#"Changed column type",{{"latitude", "Latitude"}, {"longitude", "Longitude"}}),
+				    #"Columns removed by Measure Killer" = Table.SelectColumns(#"Renamed Columns", {"Longitude", "locality_id", "Latitude", "date_of_incident", "source", "category_id"})
+				in
+				  #"Columns removed by Measure Killer"
+
+	annotation PBI_ResultType = Table
+

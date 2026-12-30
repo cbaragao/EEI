@@ -1,0 +1,24 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["DevMode","TMDLView_Desktop","DaxQueryView_Desktop"]
+
+annotation PBI_QueryOrder = ["calendar","dim_category","dim_locality","fact_events"]
+
+ref table calendar
+ref table dim_category
+ref table dim_locality
+ref table fact_events
+ref table Metrics
+ref table 'Qualifying Event Count Legend'
+
+ref cultureInfo en-US
+

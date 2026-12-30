@@ -1,0 +1,33 @@
+cameo_code,cameo_name,sigact_category_id,sigact_type,sigact_category
+170,"Coerce, not specified below",25,Enemy Action,Other Enemy Action
+171,"Seize or damage property, not specified below",25,Enemy Action,Other Enemy Action
+1711,Confiscate property,28,Enemy Action,Raid
+1712,Destroy property,3,Enemy Action,Attack
+173,"Arrest, detain",20,Host Nation Activity,Legal Search (SRCHL)
+175,Use repression,25,Enemy Action,Other Enemy Action
+180,"Use unconventional violence, not specified below",3,Enemy Action,Attack
+181,"Abduct, hijack, take hostage",25,Enemy Action,Other Enemy Action
+182,"Physically assault, not specified below",3,Enemy Action,Attack
+1821,Sexually assault,3,Enemy Action,Attack
+1822,Torture,3,Enemy Action,Attack
+1823,Kill by physical assault,3,Enemy Action,Attack
+183,"Conduct suicide, car, or other non-military bombing, not specified below",34,Explosive Hazard,Unknown Explosion
+1831,Carry out suicide bombing,13,Explosive Hazard,IED Explosion
+1832,Carry out vehicular bombing,13,Explosive Hazard,IED Explosion
+1833,Carry out roadside bombing,13,Explosive Hazard,IED Explosion
+1834,Carry out location bombing,13,Explosive Hazard,IED Explosion
+184,Use as human shield,25,Enemy Action,Other Enemy Action
+185,Attempt to assassinate,2,Enemy Action,Assassination
+186,Assassinate,2,Enemy Action,Assassination
+190,"Use conventional military force, not specified below",3,Enemy Action,Attack
+192,Occupy territory,25,Enemy Action,Other Enemy Action
+193,Fight with small arms and light weapons,7,Enemy Action,Direct Fire
+194,Fight with artillery and tanks,19,Enemy Action,Indirect Fire
+196,Violate ceasefire,3,Enemy Action,Attack
+200,"Use massive unconventional force, not specified below",25,Enemy Action,Other Enemy Action
+201,Engage in mass expulsion,25,Enemy Action,Other Enemy Action
+202,Engage in mass killings,3,Enemy Action,Attack
+203,Engage in ethnic cleansing,25,Enemy Action,Other Enemy Action
+204,"Use of weapons of mass destruction, not specified below",3,Enemy Action,Attack
+2041,"Use chemical, biological, or radiological weapons",3,Enemy Action,Attack
+2042,Detonate nuclear weapons,3,Enemy Action,Attack

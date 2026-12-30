@@ -1,0 +1,60 @@
+table dim_locality
+	lineageTag: b5accedc-8070-4597-94a9-2f10747b796e
+
+	column locality_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 760b3891-be0a-412b-8b3b-6719ddf60236
+		summarizeBy: none
+		sourceColumn: locality_id
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column locality
+		dataType: string
+		isHidden
+		lineageTag: 7c12c9a7-6ba0-478e-a550-4a52daf81fa5
+		summarizeBy: none
+		sourceColumn: locality
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column region
+		dataType: string
+		isHidden
+		lineageTag: 73f17da9-6b0e-416d-bac3-925df2b258c1
+		summarizeBy: none
+		sourceColumn: region
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	hierarchy 'region Hierarchy'
+		lineageTag: bb7e7f26-c21e-4a3b-a454-a42cef33e689
+
+		level Region
+			lineageTag: c25e256b-525d-4aa4-96ec-f897a10e3c0b
+			column: region
+
+		level Locality
+			lineageTag: c6042b67-991e-4ac6-979c-5813703d1d90
+			column: locality
+
+	partition dim_locality = m
+		mode: import
+		source =
+				let
+				  Source = Csv.Document(File.Contents("D:\Cloud\OneDrive\Projects\Capstone\data\model\dim_locality.csv"), [Delimiter = ",", Columns = 3, QuoteStyle = QuoteStyle.None]),
+				  #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"locality_id", Int64.Type}, {"locality", type text}, {"region", type text}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+
